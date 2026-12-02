@@ -1,0 +1,31 @@
+{
+  "name": "remetra",
+  "version": "0.3.0",
+  "description": "An opt-in runtime royalty network for code and financial instruments, settled in USDC on Solana.",
+  "license": "Apache-2.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/remetraelysium/remetra.git"
+  },
+  "bugs": {
+    "url": "https://github.com/remetraelysium/remetra/issues"
+  },
+  "homepage": "https://remetra.xyz",
+  "keywords": [
+    "solana",
+    "open-source",
+    "royalties",
+    "dependencies",
+    "defi",
+    "usdc",
+    "metering",
+    "merkle"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  }
+}
