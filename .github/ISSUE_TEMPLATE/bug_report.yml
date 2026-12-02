@@ -1,0 +1,26 @@
+name: Bug report
+description: Something behaves differently from the documentation or the tests.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: The smallest example that shows the problem.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit and Node.js version
+      placeholder: "e.g. 1a2b3c4, Node 24.1.0, Ubuntu 24.04"
+    validations:
+      required: true

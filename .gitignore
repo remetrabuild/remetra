@@ -1,0 +1,10 @@
+# keys, databases and local configuration must never be committed
+backend/data/
+.env
+.env.*
+!.env.example
+
+node_modules/
+onchain/target/
+*.log
+.DS_Store
