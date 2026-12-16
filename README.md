@@ -76,7 +76,7 @@ as each part is cleaned up for release.
 | Protocol primitives | Base58, canonical JSON, ed25519 signed envelopes, the payout Merkle tree | ✅ |
 | Registry and settlement core | Packages and instruments, apps and manifests, receipts, epoch settlement, royalty splits, automatic payouts | ✅ |
 | HTTP API | Signed-write API over the core, with ownership checks, rate limits and health reporting | ✅ |
-| Solana settlement | Publishes payout roots, pays creators and tracks deposits in USDC | soon |
+| Solana settlement | Publishes payout roots, pays creators and tracks deposits in USDC | ✅ |
 | Metering SDK | Call counting for JavaScript and WebAssembly, on npm as [`@remetra/sdk`](https://www.npmjs.com/package/@remetra/sdk) | soon |
 | Package lock | Lets a package run only for funded apps, on npm as [`@remetra/gate`](https://www.npmjs.com/package/@remetra/gate) | soon |
 | Zero-knowledge receipts | PLONK circuit proving a receipt's total against a private breakdown | soon |
