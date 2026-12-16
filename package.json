@@ -26,6 +26,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "start": "node server.js",
     "test": "node --disable-warning=ExperimentalWarning --test"
   }
 }
