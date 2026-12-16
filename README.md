@@ -54,7 +54,8 @@ flowchart LR
 4. **Pay.** Each creator is paid in USDC against that root, automatically.
 
 The formats — signed envelopes, receipts, the royalty split and the payout tree — are specified in
-[`docs/protocol.md`](docs/protocol.md).
+[`docs/protocol.md`](docs/protocol.md); how the parts fit together, including what is and is not
+verified, in [`docs/architecture.md`](docs/architecture.md).
 
 ## What can be listed
 
@@ -73,7 +74,7 @@ as each part is cleaned up for release.
 | Component | What it does | In this repo |
 |---|---|:---:|
 | Protocol primitives | Base58, canonical JSON, ed25519 signed envelopes, the payout Merkle tree | ✅ |
-| Registry and settlement core | Packages and instruments, apps and manifests, receipts, epoch settlement, royalty splits, automatic payouts | soon |
+| Registry and settlement core | Packages and instruments, apps and manifests, receipts, epoch settlement, royalty splits, automatic payouts | ✅ |
 | HTTP API | Signed-write API over the core, with ownership checks, rate limits and health reporting | soon |
 | Solana settlement | Publishes payout roots, pays creators and tracks deposits in USDC | soon |
 | Metering SDK | Call counting for JavaScript and WebAssembly, on npm as [`@remetra/sdk`](https://www.npmjs.com/package/@remetra/sdk) | soon |
