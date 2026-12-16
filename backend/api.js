@@ -177,7 +177,7 @@ function authed(body, action) {
   if (payload.action !== action) throw bad('signature is for a different action');
   if (!Number.isSafeInteger(payload.ts) || Math.abs(Date.now() / 1000 - payload.ts) > SKEW) throw bad('request expired; check your clock');
   if (!L.verify(pubkey, payload, sig)) throw bad('invalid signature');
-  const who = L.normWallet(pubkey);
+  const who = pubkey;
   core.useNonce(who, payload.nonce, payload.ts);
   return { p: payload, pubkey: who, sig };
 }
@@ -204,7 +204,7 @@ async function handle(req, res, url) {
     if (route === 'GET components') return send(res, 200, { components: core.listComponents() });
     if (route === 'GET epochs') return send(res, 200, { epochs: core.listEpochs() });
     if (req.method === 'GET' && parts[0] === 'apps' && parts.length === 1) {
-      const owner = L.normWallet(url.searchParams.get('owner'));
+      const owner = url.searchParams.get('owner');
       if (!L.isWallet(owner)) return send(res, 400, { error: 'owner wallet required' });
       return send(res, 200, { apps: core.listApps(owner).map(({ meterKey, ...a }) => a) });
     }
@@ -213,7 +213,7 @@ async function handle(req, res, url) {
       return a ? send(res, 200, { id: a.id, name: a.name, lastSeq: a.lastSeq, manifestHash: a.manifestHash }) : send(res, 404, { error: 'app not found' });
     }
     if (req.method === 'GET' && parts[0] === 'creators' && parts.length === 3 && L.isWallet(parts[1])) {
-      const who = L.normWallet(parts[1]);
+      const who = parts[1];
       if (parts[2] === 'summary') return send(res, 200, core.creatorSummary(who));
       if (parts[2] === 'payouts') return send(res, 200, { payouts: core.payoutsFor(who) });
     }

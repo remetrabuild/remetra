@@ -6,10 +6,8 @@
 //   any        a file named .remetra in the root of the package's GitHub repository, containing the wallet address
 // The repository is the one the registry itself lists for the package, so it cannot be pointed elsewhere by the caller.
 const UA = { 'User-Agent': 'remetra-verifier', Accept: 'application/json' };
-// EVM addresses are not case-sensitive (people paste them checksummed or not); other wallets are.
-const EVM = /^0x[0-9a-fA-F]{40}$/;
-const same = (a, b) => typeof a === 'string' && typeof b === 'string' && (EVM.test(b) ? a.toLowerCase() === b.toLowerCase() : a === b);
-const within = (text, wallet) => (EVM.test(wallet) ? String(text).toLowerCase().includes(wallet.toLowerCase()) : String(text).includes(wallet));
+const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a === b;
+const within = (text, wallet) => String(text).includes(wallet);
 
 function create(fetchImpl = fetch) {
   const get = async (url, as = 'json') => {
@@ -67,24 +65,6 @@ function create(fetchImpl = fetch) {
       if (!data || data.data.length < 45 || data.data.readUInt32LE(0) !== 3 || data.data[12] !== 1) return { exists: true, verified: false };   // no authority: the program is final
       return b58(data.data.subarray(13, 45)) === wallet ? { exists: true, verified: true, method: 'program upgrade authority' } : { exists: true, verified: false };
     }
-    if (eco === 'Elysium') {
-      // An instrument is a contract. It belongs to the wallet the contract itself names as its owner or admin.
-      if (!rpc) return { exists: false, verified: false, offline: true };
-      const call = async (method, params) => {
-        const res = await fetchImpl(rpc, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(10000) });
-        if (!res.ok) throw new Error(`network answered ${res.status}`);
-        return res.json();
-      };
-      const code = await call('eth_getCode', [name, 'latest']);
-      if (code.error) throw new Error(code.error.message || 'network error');
-      if (!code.result || code.result === '0x') return { exists: false, verified: false };
-      for (const [selector, fn] of [['0x8da5cb5b', 'owner()'], ['0xf851a440', 'admin()']]) {
-        const r = await call('eth_call', [{ to: name, data: selector }, 'latest']);
-        if (r.error || typeof r.result !== 'string' || r.result.length !== 66) continue;   // the contract has no such function
-        if (same('0x' + r.result.slice(26), wallet)) return { exists: true, verified: true, method: 'contract ' + fn };
-      }
-      return { exists: true, verified: false };
-    }
     return { exists: false, verified: false };
   }
   return { ownership };
@@ -101,7 +81,6 @@ function b58(buf) {
 
 const HOWTO = {
   Solana: 'connect the wallet that is the program\'s upgrade authority. A program whose upgrade authority has been removed cannot be listed',
-  Elysium: 'connect the wallet that the contract reports as its owner() or admin(). The contract must expose one of those two functions',
   npm: 'add "remetra": { "wallet": "<your wallet address>" } to package.json and publish a new version, or add a file named .remetra containing your wallet address to the root of the package\'s GitHub repository',
   PyPI: 'add a project URL containing your wallet address and publish a new release, or add a file named .remetra containing your wallet address to the root of the package\'s GitHub repository',
   'crates.io': 'add a file named .remetra containing your wallet address to the root of the crate\'s GitHub repository (the one listed on crates.io)',

@@ -32,14 +32,9 @@ const message = (payload) => Buffer.from('REMETRA:' + canonical(payload), 'utf8'
 const SPKI = Buffer.from('302a300506032b6570032100', 'hex');
 const PKCS8 = Buffer.from('302e020100300506032b657004220420', 'hex');
 function isPubkey(s) { try { return b58dec(s).length === 32; } catch { return false; } }
-// A wallet is either an ed25519 public key (base58) or an EVM address (0x + 40 hex). EVM addresses
-// are always handled in lower case, so one wallet is never two different owners.
-const isEvm = (s) => typeof s === 'string' && /^0x[0-9a-fA-F]{40}$/.test(s);
-const isWallet = (s) => isEvm(s) || isPubkey(s);
-const normWallet = (s) => (isEvm(s) ? s.toLowerCase() : s);
+// A wallet is an ed25519 public key, base58 encoded: the same keys Solana uses.
+const isWallet = isPubkey;
 function verify(pubkeyB58, payload, sigB58) {
-  // an EVM wallet signs the same message with personal_sign; the signature recovers to its address
-  if (isEvm(pubkeyB58)) { try { return require('./evm').verifyMessage(pubkeyB58, message(payload), sigB58); } catch { return false; } }
   try {
     const pub = b58dec(pubkeyB58), sig = b58dec(sigB58);
     if (pub.length !== 32 || sig.length !== 64) return false;
@@ -63,12 +58,11 @@ function signed(kp, action, data = {}) {
 // Merkle tree over payout leaves. Odd nodes are paired with themselves.
 // Binary leaf:
 // sha256("remetra-payout" || epoch u64 LE || wallet bytes || amount u64 LE)
-// The wallet is 32 bytes for a Solana (ed25519) key. A 20-byte EVM address is accepted too, so the
-// same tree can be checked on an EVM chain.
+// The wallet is the 32-byte Solana (ed25519) public key.
 const u64le = (n) => { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(n)); return b; };
 function leafHash(epoch, wallet, amountMicro) {
-  const key = isEvm(wallet) ? Buffer.from(wallet.slice(2), 'hex') : b58dec(wallet);
-  if (key.length !== 32 && key.length !== 20) throw new Error('wallet must be a 32-byte public key or an EVM address');
+  const key = b58dec(wallet);
+  if (key.length !== 32) throw new Error('wallet must be a 32-byte public key');
   return sha256(Buffer.concat([Buffer.from('remetra-payout'), u64le(epoch), key, u64le(amountMicro)]));
 }
 function merkleLevels(leaves) {
@@ -96,4 +90,4 @@ function merkleVerify(leaf, proof, rootHex) {
   return h.toString('hex') === rootHex;
 }
 
-module.exports = { b58enc, b58dec, canonical, sha256, sha256hex, message, verify, isPubkey, isEvm, isWallet, normWallet, keypair, signed, leafHash, merkleRoot, merkleProof, merkleVerify };
+module.exports = { b58enc, b58dec, canonical, sha256, sha256hex, message, verify, isPubkey, isWallet, keypair, signed, leafHash, merkleRoot, merkleProof, merkleVerify };

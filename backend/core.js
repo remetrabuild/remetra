@@ -7,15 +7,11 @@ const chains = require('./chain');
 
 const MAX_DEPTH = 3;
 // A financial instrument (a strategy, vault or feed) is listed by its on-chain address:
-// 'Solana' is a program on Solana, 'Elysium' a contract on Elysium.
-const INSTRUMENTS = ['Solana', 'Elysium'];
+// 'Solana' is a program on Solana.
+const INSTRUMENTS = ['Solana'];
 const ECOS = ['npm', 'PyPI', 'crates.io', ...INSTRUMENTS];
-const INSTRUMENT = 'Elysium';   // kept for callers that name the EVM kind
-const isAddress = { Solana: (s) => L.isPubkey(s), Elysium: (s) => L.isEvm(s) };
-// Names are case-sensitive for packages, but a contract address is one thing however it is written.
-const cname = (s) => (L.isEvm(s) ? s.toLowerCase() : s);
 const MODELS = ['calls', 'hours', 'rev'];
-const DESTS = ['local', 'elysium', 'solana'];   // the networks a ledger can settle on; each ledger pays out on its own
+const DESTS = ['local', 'solana'];   // the networks a ledger can settle on; each ledger pays out on its own
 const NAME = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i;
 const DAY = 86400;
 const PENDING = 'pending';
@@ -26,8 +22,7 @@ const now = () => Math.floor(Date.now() / 1000);
 
 function create(file = ':memory:', chain = chains.local) {
   // the one network this ledger settles and pays out on
-  const HOME = chain.evm ? 'elysium' : chain.async ? 'solana' : 'local';
-  const INSTRUMENT_HERE = HOME === 'elysium' ? 'Elysium' : 'Solana';   // the kind of instrument this network lists
+  const HOME = chain.async ? 'solana' : 'local';
   const db = new DatabaseSync(file);
   db.exec(`
     PRAGMA foreign_keys = ON;
@@ -61,7 +56,7 @@ function create(file = ':memory:', chain = chains.local) {
 
   const rowToComponent = (r) => r && ({ name: r.name, eco: r.eco, creator: r.creator, model: r.model, rate: r.rate, upstreamBps: r.upstream_bps, deps: JSON.parse(r.deps), chain: r.chain, verified: r.verified || null, createdAt: r.created_at,
     kind: INSTRUMENTS.includes(r.eco) ? 'instrument' : 'package', label: r.label || '' });
-  const getComponent = (name) => rowToComponent(q('SELECT * FROM components WHERE name = ?').get(cname(name)));
+  const getComponent = (name) => rowToComponent(q('SELECT * FROM components WHERE name = ?').get(name));
   const allComponents = () => q('SELECT * FROM components ORDER BY created_at DESC, name').all().map(rowToComponent);
   const rowToApp = (r) => r && ({ id: r.id, name: r.name, owner: r.owner, meterKey: r.meter_key, dependencies: JSON.parse(r.manifest), manifestHash: r.manifest_hash, vault: r.vault, lastSeq: r.last_seq, createdAt: r.created_at });
   const getApp = (id) => rowToApp(q('SELECT * FROM apps WHERE id = ?').get(id));
@@ -80,11 +75,8 @@ function create(file = ':memory:', chain = chains.local) {
     if (!ECOS.includes(p.eco)) throw fail(400, 'unknown ecosystem');
     const instrument = INSTRUMENTS.includes(p.eco);
     if (instrument) {
-      // each live network lists its own kind of instrument; the local test ledger accepts either
-      if (HOME !== 'local' && p.eco !== INSTRUMENT_HERE) throw fail(400, `instruments on this network are listed as ${INSTRUMENT_HERE}`);
-      if (typeof p.name !== 'string' || !isAddress[p.eco](p.name)) throw fail(400, p.eco === 'Solana' ? 'an instrument is listed by its program address on Solana' : 'an instrument is listed by its contract address (0x followed by 40 characters)');
-      p.name = cname(p.name);
-    } else if (typeof p.name !== 'string' || p.name.length > 100 || !NAME.test(p.name) || L.isEvm(p.name)) throw fail(400, 'invalid package name');
+      if (typeof p.name !== 'string' || !L.isPubkey(p.name)) throw fail(400, 'an instrument is listed by its program address on Solana');
+    } else if (typeof p.name !== 'string' || p.name.length > 100 || !NAME.test(p.name)) throw fail(400, 'invalid package name');
     const label = p.label === undefined || p.label === null ? '' : p.label;
     if (typeof label !== 'string' || label.length > 60 || /[<>\u0000-\u001f]/.test(label)) throw fail(400, 'the display name must be plain text, up to 60 characters');
     if (instrument && !label.trim()) throw fail(400, 'give the instrument a name to show in the registry');
@@ -93,7 +85,7 @@ function create(file = ':memory:', chain = chains.local) {
     if (!isInt(p.upstreamBps, 0, 5000)) throw fail(400, 'upstream share must be 0-50%');
     p.chain = HOME;   // payouts go out on the network this ledger settles on
     if (Array.isArray(p.deps) && p.deps.some((d) => typeof d !== 'string')) throw fail(400, 'invalid dependencies');
-    const deps = [...new Set(Array.isArray(p.deps) ? p.deps.map(cname) : [])];
+    const deps = [...new Set(Array.isArray(p.deps) ? p.deps : [])];
     if (deps.length > 20) throw fail(400, 'invalid dependencies');
     return tx(() => {
       const existing = getComponent(p.name);
@@ -126,7 +118,7 @@ function create(file = ':memory:', chain = chains.local) {
     if (!keys.length) throw fail(400, 'no dependencies in manifest');
     if (keys.length > 500) throw fail(400, 'too many dependencies');
     const out = {};
-    for (const k of keys) { if (k.length > 214 || typeof deps[k] !== 'string' || deps[k].length > 100) throw fail(400, `invalid dependency entry: ${k.slice(0, 40)}`); out[cname(k)] = deps[k]; }
+    for (const k of keys) { if (k.length > 214 || typeof deps[k] !== 'string' || deps[k].length > 100) throw fail(400, `invalid dependency entry: ${k.slice(0, 40)}`); out[k] = deps[k]; }
     return Object.fromEntries(Object.keys(out).sort().map((k) => [k, out[k]]));
   }
   function scanManifest(body) {
@@ -161,11 +153,10 @@ function create(file = ':memory:', chain = chains.local) {
   async function depositTx(p) {
     const app = getApp(p.appId);
     if (!app) throw fail(404, 'app not found');
-    if (!chain.depositMessage && !chain.depositRequest) throw fail(501, 'wallet deposits are not available on this ledger');
+    if (!chain.depositMessage) throw fail(501, 'wallet deposits are not available on this ledger');
     if (!isInt(p.amountMicro, 10000, 1e12)) throw fail(400, 'amount out of range');
     const held = await chain.read.tokens(app.owner);
     if (held < p.amountMicro) throw fail(400, `the owner wallet holds ${(held / 1e6).toFixed(2)} USDC, which is less than this deposit`);
-    if (chain.depositRequest) return chain.depositRequest(app.owner, app.id, p.amountMicro);   // EVM: the transactions for the owner's wallet
     const msg = await chain.depositMessage(app.owner, app.id, p.amountMicro);
     // Wallets differ in what they accept: current ones want the whole unsigned transaction (one empty
     // signature slot followed by the message), older ones just the message. Both are returned.
@@ -236,7 +227,7 @@ function create(file = ':memory:', chain = chains.local) {
     const results = {};
     for (const name of names) {
       results[name] = !getComponent(name) ? { allowed: true }
-        : !Object.hasOwn(app.dependencies, cname(name)) ? { allowed: false, reason: `The app "${app.name}" has not declared ${name}. Add it to the app's package.json and register the app again.` }
+        : !Object.hasOwn(app.dependencies, name) ? { allowed: false, reason: `The app "${app.name}" has not declared ${name}. Add it to the app's package.json and register the app again.` }
         : app.vault <= 0 ? { allowed: false, reason: `The vault for "${app.name}" is empty. Add funds to keep using ${name}.` }
         : { allowed: true };
     }
@@ -258,7 +249,7 @@ function create(file = ':memory:', chain = chains.local) {
       const calls = i.calls ?? 0, seconds = i.seconds ?? 0;
       if (!isInt(calls, 0, 1e12) || !isInt(seconds, 0, 40 * DAY)) throw fail(400, 'invalid usage counts');
       // `proved` is set by the API only after it has verified the item's zero-knowledge proof
-      return i.proved === true && i.zk ? { component: cname(i.component), calls, seconds, zk: i.zk.commitment } : { component: cname(i.component), calls, seconds };
+      return i.proved === true && i.zk ? { component: i.component, calls, seconds, zk: i.zk.commitment } : { component: i.component, calls, seconds };
     });
     return tx(() => {
       q('INSERT INTO receipts (app_id, seq, ts, items, revenue, sig, proved) VALUES (?,?,?,?,?,?,?)').run(app.id, p.seq, to, JSON.stringify(items), revenue, sig, items.filter((i) => i.zk).length);
@@ -440,11 +431,11 @@ function create(file = ':memory:', chain = chains.local) {
     return { wallet, components: mine.map((c) => ({ ...c, earned30d: earned.get(c.name) || 0 })), daily, recent,
       claimable: q('SELECT COALESCE(SUM(amount), 0) AS a FROM payouts WHERE wallet = ? AND claimed_at IS NULL').get(wallet).a, lastEpoch: last || null };
   }
-  const status = () => ({ ledger: chain.name, instrument: INSTRUMENT_HERE, ...(chain.evm ? { evm: chain.evm } : {}), faucet: !chain.async || !!chain.deposit, custody: chain.custody || (chain.async ? 'program' : 'local'), epochs: q('SELECT COUNT(*) AS c FROM epochs').get().c, components: q('SELECT COUNT(*) AS c FROM components').get().c,
+  const status = () => ({ ledger: chain.name, instrument: 'Solana', faucet: !chain.async || !!chain.deposit, custody: chain.custody || (chain.async ? 'program' : 'local'), epochs: q('SELECT COUNT(*) AS c FROM epochs').get().c, components: q('SELECT COUNT(*) AS c FROM components').get().c,
     pendingReceipts: q('SELECT COUNT(*) AS c FROM receipts WHERE epoch IS NULL').get().c });
   const listEpochs = () => q('SELECT * FROM epochs ORDER BY n DESC LIMIT 50').all();
 
   return { db, useNonce, registerComponent, listComponents, getComponent, scanManifest, registerApp, deposit, depositTx, syncVault, scanDeposits, withdraw, listApps, getApp, ingestReceipt, split, settle, tick, anchor, backup, liabilities, pendingAnchors, stuckClaims, payAll, gateCheck, chain, payoutsFor, claim, creatorSummary, status, listEpochs };
 }
 
-module.exports = { create, ECOS, MODELS, DESTS, NAME, INSTRUMENT, INSTRUMENTS };
+module.exports = { create, ECOS, MODELS, DESTS, NAME, INSTRUMENTS };

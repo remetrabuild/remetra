@@ -42,26 +42,16 @@ test('merkle proofs verify for every leaf of trees of any size', () => {
   }
 });
 
-test('a payout leaf takes an EVM address or a 32-byte key, and nothing else', () => {
-  assert.equal(L.leafHash(1, '0x' + '11'.repeat(20), 5).length, 32);
+test('a payout leaf takes a 32-byte public key, and nothing else', () => {
   assert.equal(L.leafHash(1, L.b58enc(Buffer.alloc(32, 1)), 5).length, 32);
-  assert.throws(() => L.leafHash(1, L.b58enc(Buffer.alloc(31, 1)), 5), /32-byte public key or an EVM address/);
+  assert.throws(() => L.leafHash(1, L.b58enc(Buffer.alloc(31, 1)), 5), /32-byte public key/);
+  assert.throws(() => L.leafHash(1, L.b58enc(Buffer.alloc(33, 1)), 5), /32-byte public key/);
 });
 
-test('wallet addresses: recognised, and one owner whatever the letter case', () => {
-  const a = '0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF';
-  assert.equal(L.isEvm(a), true);
-  assert.equal(L.isWallet(a), true);
-  assert.equal(L.isWallet('0x1234'), false);
-  assert.equal(L.normWallet(a), a.toLowerCase());
-  assert.deepEqual(L.leafHash(3, a.toLowerCase(), 9), L.leafHash(3, a.toUpperCase().replace('0X', '0x'), 9), 'the leaf does not depend on letter case');
-});
-
-// Fixed vector for EVM addresses: an EVM implementation of the tree must produce this root for the same payouts.
-test('payout tree matches the reference vector for EVM addresses', () => {
-  const wallets = [1, 2, 3].map((b) => '0x' + Buffer.alloc(20, b).toString('hex'));
-  const leaves = [8_500_000, 1_350_000, 150_000].map((amount, i) => L.leafHash(7, wallets[i], amount));
-  assert.equal(L.merkleRoot(leaves), '745b1efde5994a895f40ccc04306ed2fe43e22abd4d0d234edac6b3b2139a7fd');
+test('wallet addresses are 32-byte base58 public keys', () => {
+  assert.equal(L.isWallet(L.keypair().pubkey), true);
+  assert.equal(L.isWallet(L.b58enc(Buffer.alloc(20, 7))), false);
+  assert.equal(L.isWallet('not a wallet'), false);
 });
 
 // Fixed vector for 32-byte keys.
