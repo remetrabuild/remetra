@@ -4,7 +4,7 @@
 An opt-in runtime royalty network for code and financial instruments, settled in USDC on Solana.</p>
 
 <p align="center">
-  <a href="https://github.com/remetraelysium/remetra/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/remetraelysium/remetra/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/remetrabuild/remetra/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/remetrabuild/remetra/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
   <img alt="Node 24+" src="https://img.shields.io/badge/node-%E2%89%A5%2024-339933.svg">
   <img alt="Status: early development" src="https://img.shields.io/badge/status-early%20development-orange.svg">
@@ -87,7 +87,7 @@ as each part is cleaned up for release.
 Requires [Node.js](https://nodejs.org) 24 or newer. There are no dependencies to install.
 
 ```sh
-git clone https://github.com/remetraelysium/remetra.git
+git clone https://github.com/remetrabuild/remetra.git
 cd remetra
 npm test
 ```

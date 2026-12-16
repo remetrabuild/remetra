@@ -6,10 +6,10 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/remetraelysium/remetra.git"
+    "url": "git+https://github.com/remetrabuild/remetra.git"
   },
   "bugs": {
-    "url": "https://github.com/remetraelysium/remetra/issues"
+    "url": "https://github.com/remetrabuild/remetra/issues"
   },
   "homepage": "https://remetra.xyz",
   "keywords": [

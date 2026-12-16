@@ -8,7 +8,7 @@ The project is in early development and **has not been audited**. Do not rely on
 
 ## Reporting a vulnerability
 
-Please report privately through GitHub: **[Report a vulnerability](https://github.com/remetraelysium/remetra/security/advisories/new)**.
+Please report privately through GitHub: **[Report a vulnerability](https://github.com/remetrabuild/remetra/security/advisories/new)**.
 
 Do not open a public issue or pull request for a suspected vulnerability.
 
