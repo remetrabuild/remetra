@@ -77,7 +77,7 @@ as each part is cleaned up for release.
 | Registry and settlement core | Packages and instruments, apps and manifests, receipts, epoch settlement, royalty splits, automatic payouts | ✅ |
 | HTTP API | Signed-write API over the core, with ownership checks, rate limits and health reporting | ✅ |
 | Solana settlement | Publishes payout roots, pays creators and tracks deposits in USDC | ✅ |
-| Metering SDK | Call counting for JavaScript and WebAssembly, on npm as [`@remetra/sdk`](https://www.npmjs.com/package/@remetra/sdk) | soon |
+| Metering SDK | Call counting for JavaScript and WebAssembly ([guide](docs/sdk.md)), on npm as [`@remetra/sdk`](https://www.npmjs.com/package/@remetra/sdk) | ✅ |
 | Package lock | Lets a package run only for funded apps, on npm as [`@remetra/gate`](https://www.npmjs.com/package/@remetra/gate) | soon |
 | Zero-knowledge receipts | PLONK circuit proving a receipt's total against a private breakdown | soon |
 | eBPF agent | Kernel-level call counting for native libraries | soon |
